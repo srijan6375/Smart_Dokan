@@ -1,0 +1,13 @@
+import {Router} from "express";
+import * as c from "./business.controller.js";
+import {authenticate,authorize} from "../../middleware/auth.middleware.js";
+const r=Router();
+r.use(authenticate,authorize("SHOPKEEPER"));
+r.get("/website",c.shopWebsite);r.put("/website",c.saveShopWebsite);
+r.get("/catalogue",c.catalogue);r.post("/catalogue",c.saveCatalogue);
+r.post("/pos",c.pos);r.get("/sales",c.sales);
+r.get("/orders",c.shopOrders);r.patch("/orders/:orderId",c.updateOrder);
+r.get("/payments/settings",c.paymentSettings);r.put("/payments/settings",c.savePaymentSettings);r.get("/payments",c.paymentRecords);r.patch("/payments/:orderId",c.recordPayment);
+r.get("/delivery/settings",c.deliverySettings);r.put("/delivery/settings",c.saveDeliverySettings);r.get("/delivery/people",c.people);r.post("/delivery/people",c.addPerson);r.get("/delivery/assignments",c.assignments);r.post("/delivery/assignments",c.assign);
+r.get("/reports",c.shopReports);r.get("/subscription",c.mySubscription);
+export default r;

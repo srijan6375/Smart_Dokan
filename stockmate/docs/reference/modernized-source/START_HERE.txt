@@ -1,0 +1,15 @@
+SMARTDOKAN — MODERNIZED SOURCE BUNDLE
+
+Runtime: Node.js 22.16+ and npm 10.9+
+Backend: Express 5 + PostgreSQL + Prisma ORM 7 stable + PrismaPg driver adapter
+Frontend: React 19 + Vite 8 + Tailwind CSS 4
+
+1. Read README.md and docs/DEPENDENCY_UPGRADE.md.
+2. Configure backend/.env from backend/.env.example.
+3. In backend: npm install, npm run prisma:format, npm run prisma:validate, npm run prisma:generate, npm run prisma:migrate -- --name init, npm run db:seed, npm run dev.
+4. Configure frontend/.env from frontend/.env.example.
+5. In frontend: npm install, npm run dev.
+
+Prisma 8 is an RC as of 19 Dec 2026; this bundle uses the latest supported stable Prisma 7 major instead.
+
+Verification note: npm install/build and Prisma/database commands were not executable in the preparation environment because registry access timed out and no PostgreSQL database was provided. Do not treat this archive as fully tested or production-ready yet.

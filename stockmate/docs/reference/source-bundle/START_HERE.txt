@@ -1,0 +1,8 @@
+SMARTDOKAN SOURCE BUNDLE
+
+1) Read README.md.
+2) Backend setup: backend/.env.example, then npm install, Prisma generate/migrate.
+3) Frontend setup: frontend/.env.example, then npm install and npm run dev.
+4) Read docs/INTEGRATION_CHECKLIST.md before treating the system as complete.
+
+This is a consolidated development baseline from the previous staged conversations. It includes the frontend code and a consolidated backend/database foundation, but some modules remain integration work as documented.

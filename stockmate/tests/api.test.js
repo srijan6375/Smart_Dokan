@@ -1,0 +1,55 @@
+// Needs an EMPTY test database: TEST_DATABASE_URL=... npm test
+import test from "node:test";
+import assert from "node:assert/strict";
+import bcrypt from "bcryptjs";
+if (!process.env.TEST_DATABASE_URL) throw new Error("Set TEST_DATABASE_URL to an empty test database");
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
+process.env.JWT_SECRET ||= "test-secret";
+const { prisma } = await import("../backend/src/config/prisma.js");
+const { default: app } = await import("../backend/src/index.js");
+
+test("purchase to sale, staff permissions and dummy payment", async t => {
+  const server = app.listen(0);
+  t.after(async () => { server.close(); await prisma.$disconnect(); });
+  const call = async (status, method, path, body, token) => {
+    const r = await fetch(`http://localhost:${server.address().port}/api${path}`, { method, headers: { "content-type": "application/json", ...(token && { authorization: `Bearer ${token}` }) }, body: body && JSON.stringify(body) });
+    const j = await r.json();
+    assert.equal(r.status, status, `${method} ${path}: ${j.message}`);
+    return j.data ?? j;
+  };
+  const password = "password12345";
+  const login = async email => (await call(200, "POST", "/auth/login", { email, password })).token;
+  await prisma.user.create({ data: { name: "Admin", email: "a@t.com", role: "CENTRAL_MANAGER", passwordHash: await bcrypt.hash(password, 4) } });
+  const C = await login("a@t.com"), W = "/central/warehouse";
+  const w = await call(201, "POST", `${W}/warehouses`, { name: "W" }, C);
+  const l = await call(201, "POST", `${W}/locations`, { warehouseId: w.id, name: "Main" }, C);
+  const sup = await call(201, "POST", `${W}/suppliers`, { name: "Sup" }, C);
+  const p = await call(201, "POST", `${W}/products`, { name: "Rice", type: "READY_MADE", baseUnit: "kg", category: "Grain" }, C);
+  await call(201, "POST", `${W}/purchases`, { supplierId: sup.id, locationId: l.id, invoiceNo: "1", items: [{ productId: p.id, quantity: 50, unitCost: 10, manufacturedDate: "2026-01-01" }] }, C);
+  await call(201, "POST", "/auth/register", { name: "Owner", email: "s@t.com", password, role: "SHOPKEEPER", shopName: "S1" });
+  const S = await login("s@t.com");
+  for (const [email, role] of [["i@t.com", "INVENTORY_MANAGER"], ["m@t.com", "SALES_MANAGER"]]) await call(200, "POST", "/account/staff", { name: role, email, password, role }, S);
+  const I = await login("i@t.com"), M = await login("m@t.com");
+  const god = (await call(200, "GET", "/account/locations", null, I)).find(x => x.name === "Godown");
+  const tr = await call(200, "POST", "/stock-transfers/requests", { sourceLocationId: l.id, destinationLocationId: god.id, items: [{ productId: p.id, quantity: 20 }] }, I);
+  await call(200, "PATCH", `/stock-transfers/${tr.id}/decision`, { decision: "APPROVED" }, C);
+  await call(200, "POST", `/stock-transfers/${tr.id}/dispatch`, {}, C);
+  await call(200, "POST", `/stock-transfers/${tr.id}/receive`, { items: tr.items.map(i => ({ transferItemId: i.id, receivedQuantity: i.quantity })) }, I);
+  await call(200, "POST", "/account/move", { productId: p.id, fromId: god.id, quantity: 10 }, I);
+  await call(201, "POST", "/shop/catalogue", { productId: p.id, salePrice: 20, isListed: true }, I);
+  await call(201, "POST", "/shop/pos", { items: [{ productId: p.id, quantity: 2 }], paymentMethod: "CASH" }, M);
+  await call(403, "POST", "/shop/pos", { items: [] }, I);
+  await call(403, "GET", "/shop/inventory", null, M);
+  await call(403, "GET", "/account/staff", null, M);
+  await call(403, "GET", "/shop/reports", null, I);
+  await call(200, "PATCH", "/account/featured", { productId: p.id, isFeatured: true }, S);
+  await call(200, "PUT", "/account/logo", { logoUrl: "https://example.com/l.png" }, S);
+  await call(200, "PUT", "/shop/website", { isPublished: true, slides: [] }, S);
+  await call(201, "POST", "/auth/register", { name: "Cu", email: "c@t.com", password, role: "CUSTOMER" });
+  const U = await login("c@t.com");
+  const [shop] = await call(200, "GET", "/customer/shops", null, U);
+  await call(201, "POST", "/customer/orders", { items: [{ shopId: shop.id, productId: p.id, quantity: 1 }], paymentMethod: "COD", deliveryAddress: "x" }, U);
+  const [order] = await call(200, "GET", "/customer/orders", null, U);
+  await call(200, "POST", "/account/dummy-pay", { orderId: order.id, outcome: "success" }, U);
+  await call(409, "POST", "/account/dummy-pay", { orderId: order.id, outcome: "success" }, U);
+});

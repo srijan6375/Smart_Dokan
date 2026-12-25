@@ -1,0 +1,11 @@
+import { Router } from "express";
+import * as controller from "./stock-transfer.controller.js";
+import { authenticate, authorize } from "../../middleware/auth.middleware.js";
+const router = Router();
+router.use(authenticate);
+router.get("/", authorize("CENTRAL_MANAGER", "SHOPKEEPER"), controller.list);
+router.post("/requests", authorize("SHOPKEEPER"), controller.create);
+router.patch("/:id/decision", authorize("CENTRAL_MANAGER"), controller.decide);
+router.post("/:id/dispatch", authorize("CENTRAL_MANAGER"), controller.dispatch);
+router.post("/:id/receive", authorize("SHOPKEEPER"), controller.receive);
+export default router;

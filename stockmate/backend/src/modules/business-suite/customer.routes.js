@@ -1,0 +1,2 @@
+import {Router} from "express";import * as c from "./business.controller.js";import {authenticate,authorize} from "../../middleware/auth.middleware.js";
+const r=Router();r.get("/shops",c.marketplace);r.get("/shops/:shopId/products",c.marketplaceProducts);r.use(authenticate,authorize("CUSTOMER"));r.get("/orders",c.customerOrders);r.post("/orders",c.placeOrders);r.patch("/payments/:paymentId",c.customerPayment);export default r;

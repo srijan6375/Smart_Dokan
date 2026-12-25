@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+.env
+.env.*
+*.local
+!.env.example
+!.env.template
+*.log
+logs/
+coverage/
+.vercel/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.zip

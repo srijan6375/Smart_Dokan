@@ -1,0 +1,21 @@
+STOCKMATE — FINAL VERCEL-READY DEVELOPMENT BUNDLE
+
+Runtime: Node.js 26.x (Vercel-supported LTS line)
+Backend: Express 5 + PostgreSQL + Prisma ORM 7 stable + PrismaPg adapter
+Frontend: React 19 + Vite 8 + React Router 7 + Tailwind CSS 4
+
+LOCAL DEVELOPMENT
+1. Read README.md and docs/VERCEL_DEPLOYMENT.md.
+2. Configure backend/.env from backend/.env.example.
+3. In backend: npm install, npm run prisma:format, npm run prisma:validate, npm run prisma:generate.
+4. For a fresh database, create the first migration: npx prisma migrate dev --name init. For an existing database, back it up and create a reviewed migration for the current schema. Run npm run db:seed once with CENTRAL_MANAGER_EMAIL and CENTRAL_MANAGER_PASSWORD configured.
+5. Start the API from backend with npm run dev.
+6. Configure frontend/.env from frontend/.env.example, install frontend dependencies and run npm run dev.
+
+VERCEL DEPLOYMENT
+- Import the repository root into Vercel. Keep the included vercel.json settings.
+- Configure DATABASE_URL (pooled PostgreSQL URL), JWT_SECRET, JWT_EXPIRES_IN, NODE_ENV=production, DB_POOL_MAX=2 and CLIENT_ORIGIN.
+- Commit backend/prisma/migrations generated from a trusted development/CI database workflow. Apply production migrations with prisma migrate deploy from CI/release automation, never from a serverless request.
+- Deploy. Vercel builds the static frontend and one serverless Express API function.
+
+The package received backend JavaScript syntax checks and frontend JSX/JS syntax transpilation checks. A complete npm install, Vite production build, Prisma validation/migration, database integration tests and end-to-end tests were not completed in this environment. Treat this as an integrated development delivery, not a production certification. Review docs/IMPLEMENTATION_STATUS.md before processing real money or stock.

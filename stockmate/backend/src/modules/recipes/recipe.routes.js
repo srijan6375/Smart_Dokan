@@ -1,0 +1,10 @@
+import { Router } from "express";
+import * as controller from "./recipe.controller.js";
+import { authenticate, authorize } from "../../middleware/auth.middleware.js";
+const router = Router();
+router.use(authenticate, authorize("SHOPKEEPER"));
+router.get("/", controller.list);
+router.post("/", controller.create);
+router.patch("/:id/active", controller.activate);
+router.post("/:id/consume", controller.consume);
+export default router;
